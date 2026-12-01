@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ПИО — Корпоративная иерархия</title>
+<style>
+:root{--bg:#0b1020;--p:#131c31;--p2:#1a2741;--ln:#2d3c5b;--tx:#edf2ff;--mu:#9eabc6;--ac:#77a7ff;--ac2:#5de0bd;--gd:#f3c969;--dg:#ff7285;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#eef2fb;--p:#fff;--p2:#e6ecf8;--ln:#c5d0e6;--tx:#14213d;--mu:#5a6785;--ac:#2f62d0;--ac2:#0d8f6f;--gd:#a87a00;--dg:#c62a45;color-scheme:light}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,"Segoe UI",sans-serif}
+button{font:inherit;color:var(--tx);background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.pr{background:var(--ac);color:#fff;border:0;font-weight:700}button:disabled{opacity:.4;cursor:default}
+h1,h2,h3{margin:0}.w{max-width:1100px;margin:0 auto;padding:16px}.pn{background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.mu{color:var(--mu)}.top{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}@media(max-width:800px){.g{grid-template-columns:1fr}}
+.pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px}
+.pc{background:var(--p2);border:2px solid transparent;border-radius:10px;padding:8px 10px}.pc.cur{border-color:var(--ac)}.pc.me{background:var(--p)}
+.rl{font-size:11px;color:var(--ac2);font-weight:700;text-transform:uppercase}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.cd{background:var(--p2);border:2px solid var(--ln);border-radius:10px;padding:8px;cursor:pointer;min-height:96px}.cd.sel{border-color:var(--ac2);background:var(--p)}.cd b{display:block;margin-bottom:4px}.cd small{color:var(--mu)}.cd.pw b{color:var(--gd)}
+#log{height:330px;overflow:auto;font-size:12px;line-height:1.5;color:var(--mu)}#st{padding:10px 12px;border-radius:10px;background:var(--p2);margin-bottom:12px}
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:12px;z-index:9}
+.md{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.md .hand{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.md button.o{display:block;width:100%;text-align:left;margin:6px 0}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.sg{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:12px}@media(max-width:800px){.sg{grid-template-columns:1fr}}.nt{background:var(--p2);border-radius:8px;padding:9px 11px;margin:8px 0}.lk{background:none;border:0;color:var(--ac2);text-decoration:underline;padding:8px 0}.pc.cmp{border-color:var(--gd);box-shadow:0 0 0 3px #f3c96955;z-index:1}.pc{position:relative}
+input{font:inherit;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:7px;width:110px}.fl{display:flex;justify-content:space-between;align-items:center;margin:8px 0;gap:8px}
+</style></head><body><div class="w" id="app"></div>
+<script>
+"use strict";
+const R=["Директор","Заместитель","Секретарь","Рабочий","Уборщик"],LIM=[6,5,4,3,2],SAL=[40,30,20,15,15];
+const POOLS=[["Анна","Александр","Александра","Антон","Алиса","Артём","Алёна","Андрей"],["Влад","Виктор","Виктория","Вера","Василий","Валерия","Владимир","Вероника"],["Екатерина","Егор","Елена","Евгений","Евгения","Елизавета","Ермолай","Ева"],["Олег","Ольга","Оксана","Орест","Остап","Октябрина","Осип","Олеся"]];
+// [название, описание, копий, мощная, вид]
+const CD=[["Большой бонус","+20 монет тебе",2,0,"big"],["Малый бонус","+10 монет тебе и +1 влияние",4,0,"small"],["Узник влияния","−15 монет тебе и +2 влияния",2,0,"prisoner"],["Подкуп","−15 монет тебе; автоматическая победа в дуэли (не против Директора)",2,0,"bribe"],["Перевод влияния","+1 влияние тебе; передай 10 монет другому игроку из своего запаса",2,0,"transfer"],["Обмен карт","Возьми 2 карты из колоды и верни любые 2 из руки",2,0,"exchange"],["Подрыв влияния","−2 влияния выбранному игроку (не Уборщику)",2,0,"sabotage"],["Защита","Отменяет один негативный эффект против тебя; карта-ответ",2,0,"defense"],["Ульта","МОЩНАЯ: −10 монет ИЛИ −1 влияние тебе; дуэль с любым игроком",1,1,"ultimate"],["Реструктуризация","МОЩНАЯ: поменяйся ролями с любым игроком",1,1,"restructure"],["Жёсткий минус","МОЩНАЯ: −30 монет выбранному игроку",1,1,"hard"],["Дуэль","−5 монет тебе; дуэль с игроком на одну роль выше",4,0,"duel"],["Взятка","+3 влияния и −15 монет тебе",2,0,"infbribe"],["Списание","−1 влияние всем, кроме тебя",2,0,"writeoff"],["Премия","+15 монет тебе",2,0,"premium"],["Кража монет","Забери 10 монет у любого игрока",1,0,"steal"],["Штраф","−10 к зарплате выбранного игрока в следующем раунде; не действует на Уборщика",2,0,"fine"]];
+const CB={};CD.forEach(c=>CB[c[0]]={n:c[0],d:c[1],pw:c[3],k:c[4]});
+const VAL={defense:70,ultimate:55,restructure:50,hard:48,duel:40,bribe:38,sabotage:34,steal:30,fine:28,writeoff:25,small:24,big:22,premium:21,infbribe:18,prisoner:16,exchange:15,transfer:12};
+const val=n=>VAL[CB[n].k]||10,kind=n=>CB[n].k;
+const ds=n=>({hard:6,sabotage:4,writeoff:2,fine:2,steal:2})[kind(n)]||0; // сила карты в дуэли
+const sleep=ms=>{const g=G;return new Promise(r=>setTimeout(()=>{if(G===g&&!g.over)r()},ms))},rnd=a=>a[Math.random()*a.length|0],ri=(a,b)=>a+(Math.random()*(b-a+1)|0);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,f,c)=>{const b=h("button",c||"",x);b.onclick=f;return b};
+let G=null,SEL=new Set(),WAIT=null,MSG="",HL=null;const T={ev:[],t0:0,pid:""},tm=(k,d)=>T.ev.push({t:Math.round((Date.now()-T.t0)/1000),k,...d}),RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const log=t=>{G.log.push(t);if(G.log.length>120)G.log.shift();render()};
+// ---------- диалоги ----------
+function modal(build){if(G&&G.over)return new Promise(()=>{});return new Promise(res=>{const o=h("div","ov"),b=h("div","md");o.append(b);document.body.append(o);build(b,v=>{o.remove();res(v)})})}
+const pickOne=(title,items,text)=>modal((b,done)=>{b.append(h("h3","",title));if(text)b.append(h("p","mu",text));items.forEach(i=>{const x=btn(i.t,()=>done(i.v),"o");if(i.d){x.append(h("br"),h("small","mu",i.d))}b.append(x)})});
+const ok=(title,text)=>pickOne(title,[{t:"Понятно",v:1}],text);
+const pickPlayer=async(title,list,text)=>list.length?pickOne(title,list.map(p=>({t:`${p.n} — ${R[p.role]}`,d:`${p.coins} монет, ${p.inf} влияния`,v:p})),text):null;
+const sp=(n,opp)=>!opp?"":kind(n)==="bribe"?(opp.role===0?"[сила 0: против Директора не работает] ":"[автопобеда] "):`[сила ${ds(n)}] `;
+const pickCards=(title,p,max,exact,opp)=>modal((b,done)=>{const s=new Set();b.append(h("h3","",title),h("p","mu",exact?`Выбери ровно ${exact}.`:`Выбери до ${max}.`));const g=h("div","hand"),cnt=h("div","mu"),okb=btn("Подтвердить",()=>done([...s].sort((a,c)=>a-c).map(i=>p.hand[i])),"pr");
+const upd=()=>{cnt.textContent=`Выбрано: ${s.size}`;okb.disabled=exact?s.size!==exact:false;[...g.children].forEach((e,i)=>e.classList.toggle("sel",s.has(i)))};
+p.hand.forEach((n,i)=>{const e=h("div","cd"+(CB[n].pw?" pw":""));e.append(h("b","",sp(n,opp)+n),h("small","",CB[n].d));e.onclick=()=>{s.has(i)?s.delete(i):s.size<max&&s.add(i);upd()};g.append(e)});b.append(g,cnt,h("div","row"));b.lastChild.append(okb);upd()});
+const nums=(title,text,mc,mi,live,yes,no)=>modal((b,done)=>{b.append(h("h3","",title),h("p","mu",text));const c=h("input"),i=h("input");[c,i].forEach(x=>{x.type="number";x.min=0;x.value=0});c.max=mc;c.step=5;i.max=mi;
+const f1=h("div","fl");f1.append(h("span","",`Монеты (шаг 5, до ${mc})`),c);const f2=h("div","fl");f2.append(h("span","",`Влияние (до ${mi})`),i);const inf=h("div","mu");
+const get=()=>[Math.max(0,Math.min(mc,Math.floor((+c.value||0)/5)*5)),Math.max(0,Math.min(mi,Math.floor(+i.value||0)))];
+const upd=()=>{if(live)inf.textContent=live(...get())};c.oninput=i.oninput=upd;upd();const r=h("div","row");if(no)r.append(btn(no,()=>done([0,0])));r.append(btn(yes,()=>done(get()),"pr"));b.append(f1,f2,inf,r)});
+// ---------- движок ----------
+function shuffleDeck(){G.draw=[];CD.forEach(c=>{for(let i=0;i<c[2];i++)G.draw.push(c[0])});shuf(G.draw)}
+function draw1(){if(!G.draw.length&&G.disc.length){G.draw=shuf(G.disc.splice(0));log("Сброс перемешан и стал новой колодой.")}return G.draw.pop()}
+function drawTo(p){const cap=LIM[p.role];if(p.hand.length>cap){const ex=p.hand.length-cap;p.hand.sort((a,b)=>val(a)-val(b)).splice(0,ex).forEach(c=>G.disc.push(c));log(`Лишние карты у ${p.n}: убрано ${ex} (самые малоценные).`)}while(p.hand.length<cap){const c=draw1();if(!c)break;p.hand.push(c)}}
+function money(p,a,why){if(a>=0){G.fund-=a;p.coins+=a;log(`${p.n}: +${a} монет — ${why}.`)}else{const x=Math.min(p.coins,-a);p.coins-=x;G.fund+=x;log(`${p.n}: −${x} монет — ${why}.`)}}
+const byRole=r=>G.players.find(p=>p.role===r);
+function checkWin(){const d=byRole(0);if(d.coins>=200&&G.win==null){G.win=d;log(`${d.n} стал Директором и накопил ${d.coins} монет. Игра окончена!`)}}
+async function endRound(){log(`—— Итоги раунда ${G.round} ——`);tm("round",{n:G.round,role:R[G.players[0].role]});
+for(let u=0;u<4;u++){const a=byRole(u),b=byRole(u+1);HL=[a,b];MSG=`Сравнение: ${R[u]} ${a.n} (${a.inf} вл.) и ${R[u+1]} ${b.n} (${b.inf} вл.)`;render();await sleep(1100);
+if(a.inf<b.inf){[a.role,b.role]=[b.role,a.role];MSG=`Свап! ${b.n} поднимается на роль «${R[u]}».`;log(`Свап ${R[u]} ↔ ${R[u+1]}: ${b.n} (${b.inf}) поднялся выше ${a.n} (${a.inf}).`);await sleep(1100)}else{log(`Без свапа ${R[u]} ↔ ${R[u+1]}: ${a.n} — ${a.inf}, ${b.n} — ${b.inf}.`);await sleep(350)}}
+HL=null;G.players.forEach(p=>p.inf=3);log("Влияние всех игроков сброшено до 3.");MSG="Роли распределены. Каждый игрок приводит руку к лимиту новой роли.";render();await sleep(600);
+for(const p of [...G.players].sort((x,y)=>x.role-y.role)){const cap=LIM[p.role],ex=p.hand.length-cap;if(ex>0){const rm=p.h?await pickCards(`${p.n}, ты стал(а) «${R[p.role]}»: лимит руки — ${cap}. Выбери ${ex} карт(ы) для сброса`,p,ex,ex):[...p.hand].sort((x,y)=>val(x)-val(y)).slice(0,ex);rm.forEach(c=>{p.hand.splice(p.hand.indexOf(c),1);G.disc.push(c)});log(`${p.n} сбросил лишние карты: ${rm.join(", ")}.`)}drawTo(p)}
+G.players.forEach(p=>{const s=Math.max(0,SAL[p.role]-(p.role===4?0:p.pen));money(p,s,"зарплата: "+R[p.role]);if(p.pen){log(p.role===4?`Штраф ${p.n} не применён: Уборщик защищён.`:`Зарплата ${p.n} уменьшена на ${p.pen}.`);p.pen=0}});G.round++;checkWin()}
+async function askDef(t,fx){if(!t.hand.includes("Защита"))return false;const y=t.h?await pickOne("Защита доступна",[{t:"Сыграть «Защиту»",v:1},{t:"Не играть",v:0}],`На тебя направлен эффект «${fx}». Отменить его?`):Math.random()<.62;if(t.h)tm("defense",{y:+!!y});if(!y)return false;t.hand.splice(t.hand.indexOf("Защита"),1);G.disc.push("Защита");log(`${t.n} сыграл «Защиту»: эффект «${fx}» отменён.`);return true}
+async function negM(s,t,a,card){if(await askDef(t,card))return;const x=Math.min(t.coins,a);t.coins-=x;G.fund+=x;log(`${t.n} потерял ${x} монет из-за «${card}» (${s.n}).`)}
+async function negI(s,t,a,card){if(await askDef(t,card))return;const x=Math.min(t.inf,a);t.inf-=x;log(`${t.n} потерял ${x} влияния из-за «${card}» (${s.n}).`)}
+const sc=p=>(p.role===0?1e6:0)+p.coins*100+p.inf,botT=(list,best)=>!list.length?null:best?list.reduce((a,b)=>b.role<a.role?b:a):list.reduce((a,b)=>sc(b)>sc(a)?b:a);
+async function tgt(a,name,text,list,best){return a.h?pickPlayer(name,list,text):botT(list,best)}
+async function play(a,name){const k=kind(name),o=G.players.filter(p=>p!==a);
+if(k==="big")money(a,20,name);else if(k==="small"){money(a,10,name);a.inf++;log(`${a.n}: +1 влияние.`)}
+else if(k==="prisoner"){money(a,-15,name);a.inf+=2;log(`${a.n}: +2 влияния.`)}
+else if(k==="infbribe"){money(a,-15,name);a.inf+=3;log(`${a.n}: +3 влияния.`)}
+else if(k==="premium")money(a,15,name);
+else if(k==="bribe"){const t=await tgt(a,name,"Выбери соперника. Против Директора автопобеда не действует.",a.h?o:(o.filter(p=>p.role).length?o.filter(p=>p.role):o));if(!t)return;money(a,-15,name);await duel(a,t,t.role?a:null)}
+else if(k==="transfer"){const t=await tgt(a,name,"Кому передать 10 монет?",o);if(t){a.inf++;log(`${a.n}: +1 влияние.`);const x=Math.min(a.coins,10);a.coins-=x;t.coins+=x;log(`${a.n} передал ${t.n} ${x} монет.`)}}
+else if(k==="exchange"){const nw=[];for(let i=0;i<2;i++){const c=draw1();if(c){a.hand.push(c);nw.push(c)}}log(`${a.n} взял ${nw.length} карт(ы) по обмену.`);const n=Math.min(2,a.hand.length);
+const ret=n?(a.h?await pickCards("Обмен карт: верни карты под низ колоды",a,n,n):[...a.hand].sort((x,y)=>val(x)-val(y)).slice(0,n)):[];ret.forEach(c=>{a.hand.splice(a.hand.indexOf(c),1);G.draw.unshift(c)});log(`${a.n} вернул ${ret.length} карт(ы) под низ колоды.`)}
+else if(k==="sabotage"){const t=await tgt(a,name,"У кого отнять 2 влияния? (Уборщик защищён)",o.filter(p=>p.role!==4));if(t)await negI(a,t,2,name)}
+else if(k==="ultimate"){let c="money";if(a.h)c=await pickOne("Ульта: цена активации",[{t:"Потерять 10 монет",v:"money"},{t:"Потерять 1 влияние",v:"inf"}]);else if(a.inf>0&&a.coins<35)c="inf";
+if(c==="money")money(a,-10,"цена «Ульты»");else{a.inf=Math.max(0,a.inf-1);log(`${a.n} заплатил 1 влияние за «Ульту».`)}const t=await tgt(a,name,"Выбери соперника для дуэли.",o);if(t)await duel(a,t,null)}
+else if(k==="restructure"){const t=await tgt(a,name,"С кем поменяться ролями?",o,true);if(t){[a.role,t.role]=[t.role,a.role];log(`«Реструктуризация»: ${a.n} и ${t.n} обменялись ролями.`)}}
+else if(k==="hard"){const t=await tgt(a,name,"Кому назначить −30 монет?",o);if(t)await negM(a,t,30,name)}
+else if(k==="duel"){money(a,-5,name);if(a.role===0){log("«Дуэль» не сработала: Директору некого вызвать выше.");return}await duel(a,byRole(a.role-1),null)}
+else if(k==="writeoff"){for(const t of o)await negI(a,t,1,name)}
+else if(k==="steal"){const t=await tgt(a,name,"У кого украсть 10 монет?",o);if(t&&!await askDef(t,name)){const x=Math.min(10,t.coins);t.coins-=x;a.coins+=x;log(`${a.n} украл у ${t.n} ${x} монет.`)}}
+else if(k==="fine"){const t=await tgt(a,name,"Кому снизить следующую зарплату на 10? (не Уборщику)",o.filter(p=>p.role!==4));if(t&&!await askDef(t,name)){t.pen+=10;log(`${t.n} получил штраф −10 к следующей зарплате.`)}}
+checkWin()}
+async function duelCards(p,opp){if(p.h)return p.hand.length?pickCards(`Дуэль (${p.n}): карты`,p,3,0,opp):[];const u=p.hand.filter(n=>kind(n)!=="defense");if(opp.role&&u.includes("Подкуп"))return["Подкуп"];return u.sort((a,b)=>ds(b)-ds(a)).slice(0,3).filter(n=>ds(n)>0)}
+async function duel(a,d,auto){if(a===d)return;log(`Дуэль: ${a.n} против ${d.n}.`);let w=null,l=null;
+if(auto){w=auto;l=auto===a?d:a;log(`«Подкуп» обеспечил автопобеду: ${w.n}.`)}else{
+const ac=await duelCards(a,d),dc=await duelCards(d,a);[[a,ac],[d,dc]].forEach(([p,cs])=>cs.forEach(c=>{p.hand.splice(p.hand.indexOf(c),1);G.disc.push(c)}));
+const aa=ac.includes("Подкуп")&&d.role!==0,da=dc.includes("Подкуп")&&a.role!==0;
+if(aa!==da){w=aa?a:d;l=aa?d:a;log(`«Подкуп» дал автопобеду: ${w.n}.`)}
+else if(aa&&da)log("Оба сыграли «Подкуп»: автопобеды погасились.");
+else{const res=async p=>p.h?await nums(`Дуэль: ресурсы (${p.n})`,"5 монет = 1 сила; 1 влияние = 2 силы. Вложенное тратится.",Math.floor(p.coins/5)*5,p.inf,null,"Подтвердить"):[Math.min(Math.floor(p.coins/5)*5,20),Math.min(p.inf,2)];
+const[ acn,ain]=await res(a),[dcn,din]=await res(d);a.coins-=acn;d.coins-=dcn;G.fund+=acn+dcn;a.inf-=ain;d.inf-=din;
+const ak=ac.reduce((s,n)=>s+ds(n),0),dk=dc.reduce((s,n)=>s+ds(n),0);let as=ak+ain*2+acn/5,dss=dk+din*2+dcn/5,ar=0,dr=0;
+if(as!==dss){w=as>dss?a:d;l=w===a?d:a;const ws=w===a?as:dss;let ls=w===a?dss:as;let ec=0,ei=0;
+if(Math.floor(l.coins/5)||l.inf){if(l.h)[ec,ei]=await nums("Повысить ставку?",`${l.n}, ты проигрываешь. Твоя сила: ${ls}. Силу соперника ты не знаешь. Можно ОДИН раз повысить ставку (5 монет = 1 сила; 1 влияние = 2 силы).`,Math.floor(l.coins/5)*5,l.inf,(c,i)=>`Твоя сила станет ${ls+c/5+i*2}.`,"Повысить ставку","Не повышать");
+else{const need=Math.max(1,ws-ls+ri(-3,3))+1;let best=null;for(let i=0;i<=l.inf;i++){const c=Math.max(0,need-i*2)*5;if(c>Math.floor(l.coins/5)*5||c>30)continue;const cost=c+i*7;if(!best||cost<best[0])best=[cost,c,i]}if(best)[ec,ei]=[best[1],best[2]]}}
+const raised=ec||ei;let nw=w;if(raised){l.coins-=ec;G.fund+=ec;l.inf-=ei;ls+=ec/5+ei*2;l===a?(ar=ec/5+ei*2):(dr=ec/5+ei*2);log(`${l.n} повышает ставку: +${ec} монет и +${ei} влияния.`);nw=ls>ws?l:ls===ws?null:w}else log(`${l.n} не стал повышать ставку.`);
+const pl=l;as=l===a?ls:ws;dss=l===d?ls:ws;
+if(raised&&pl.h){tm("raise",{won:nw===pl?1:0});await ok("Результат повышения",nw===pl?"Вашего повышения хватило — вы победили в дуэли!":nw===null?`Ничья: ваша сила (${ls}) сравнялась с силой оппонента. Роли не меняются.`:`Сила оппонента была ${ws}, у вас ${ls}. Вашего повышения не хватило.`)}
+if(nw===null){w=l=null}else if(nw!==w){[w,l]=[l,w]}}
+log(`Сила ${a.n}: карты ${ak} + влияние ${ain*2} + монеты ${acn/5}${ar?" + повышение "+ar:""} = ${as}.`);log(`Сила ${d.n}: карты ${dk} + влияние ${din*2} + монеты ${dcn/5}${dr?" + повышение "+dr:""} = ${dss}.`)}}
+if(!w)log("Дуэль закончилась вничью: роли не изменились.");else{if(w.role>l.role)[w.role,l.role]=[l.role,w.role];log(`Победил ${w.n}. Его должность теперь: ${R[w.role]}.`)}if(a.h||d.h)tm("duel",{me:a.h?"init":"def",won:w?+!!w.h:null});checkWin()}
+// ---------- ходы ----------
+async function humanTurn(p){const t0=Date.now();MSG="Твой ход: выбери до двух обычных карт или одну мощную.";SEL.clear();
+const names=await new Promise(res=>{WAIT=res;render()});WAIT=null;tm("turn",{r:G.round,role:R[p.role],secs:Math.round((Date.now()-t0)/1000),cards:names});if(!names.length){log(`${p.n} пропустил ход.`);return}
+[...SEL].sort((a,b)=>b-a).forEach(i=>p.hand.splice(i,1));SEL.clear();log(`${p.n} разыграл: ${names.join(", ")}.`);
+for(const n of names){if(G.win)break;await play(p,n)}G.disc.push(...names)}
+function tryPlay(){MSG="";tryPlay0();if(MSG)tm("invalid",{})}
+function tryPlay0(){const p=G.players[G.turn],ns=[...SEL].map(i=>p.hand[i]);if(!ns.length){MSG="Выбери карты или нажми «Пропустить ход».";return render()}
+if(ns.some(n=>kind(n)==="defense")){MSG="«Защиту» нельзя сыграть обычным ходом: она срабатывает, когда на тебя направлен негативный эффект.";return render()}
+if(ns.some(n=>CB[n].pw)&&ns.length!==1){MSG="Мощную карту нужно играть одну. Две обычные можно сыграть вместе.";return render()}
+if(ns.length>2){MSG="Не больше двух обычных карт.";return render()}WAIT(ns)}
+async function botTurn(p){MSG=`Ход бота: ${p.n} (${R[p.role]}).`;render();await sleep(800);const u=p.hand.filter(n=>kind(n)!=="defense");if(!u.length){log(`${p.n} пропустил ход: нет карт.`);return}
+const pw=u.filter(n=>CB[n].pw).sort((a,b)=>val(b)-val(a)),nm=u.filter(n=>!CB[n].pw).sort((a,b)=>val(b)-val(a));let names=pw.length&&Math.random()<.45?[pw[0]]:nm.slice(0,2);if(!names.length)names=[pw[0]];
+for(const n of names){if(!p.hand.includes(n)||G.win)continue;p.hand.splice(p.hand.indexOf(n),1);log(`${p.n} разыгрывает: ${n}.`);MSG=`${p.n} разыгрывает «${n}»: ${CB[n].d}`;render();await sleep(1100);await play(p,n);G.disc.push(n)}}
+async function loop(){const g0=G;while(G===g0&&!G.win&&!G.over){const p=G.players[G.turn];await(p.h?humanTurn(p):botTurn(p));if(G!==g0||G.win||G.over)break;if(G.turn===4){await endRound();G.turn=0}else G.turn++;render();await sleep(300)}if(G===g0&&!G.over)finish(true)}
+// ---------- экраны ----------
+const RULES="ЦЕЛЬ\nЗанять роль Директора и иметь не менее 200 монет. Как только любой игрок достигает этого, игра заканчивается его победой.\n\nРОЛИ И ЛИМИТ РУКИ\nДиректор — 6; Заместитель — 5; Секретарь — 4; Рабочий — 3; Уборщик — 2 карты. Зарплата: 40 / 30 / 20 / 15 / 15 монет.\n\nХОД\nДо двух обычных карт либо одну мощную. Можно сыграть меньше карт или пропустить ход.\n\nКОНЕЦ РАУНДА\nПоследовательно сравниваются влияние Директора с Заместителем, Заместителя с Секретарём и так далее. Если у старшей роли влияния меньше — роли меняются. При этом один игрок может подняться на несколько ступеней за один раунд.\nПосле того как закончилась проверка, влияние всех игроков сбрасывается до 3, рука доводится до лимита, выдаётся зарплата.\n\nЛИШНИЕ КАРТЫ В РУКЕ\nЕсли после смены ролей карт на руке больше лимита новой роли, игрок должен сбросить лишние карты. Игрок сам выбирает, какие именно карты сбросить.\nПример: у Директора в конце раунда 5 карт, и он стал Рабочим (лимит 3) — он сам выбирает две карты для сброса.\n\nДУЭЛЬ\nОсобая карта вызывает оппонента с ролью сильнее вашей на дуэль, чтобы занять его роль. Оба участника показывают до 3 карт, сила карты зависит от негативного эффекта на оппонента: −30 монет = 6 силы, −2 влияния = 4 силы (сам эффект карты при этом не применяется).\nТакже оба игрока могут повысить свою силу, вложив монеты или влияние: 5 монет = 1 сила, 1 влияние = 2 силы. Если по итогам подсчёта кто-то проигрывает, он может ОДИН раз повысить ставку: вложить дополнительные монеты и/или влияние, но не карты. Силу соперника проигравший при этом не видит. При ничьей повысить ставку нельзя, роли не меняются.";
+const NOTES=[["Цель","Стать Директором и иметь не менее 200 монет."],["Раунд","Каждый из пяти участников делает ход. Затем роли меняются по влиянию, влияние сбрасывается до 3, игроки сбрасывают лишние карты, добирают до лимита и получают зарплату."],["Ход","До двух обычных карт либо одна карта с отметкой «Мощная». Можно сыграть меньше карт или пропустить ход."],["Дуэль","5 монет = 1 сила; 1 влияние = 2 силы. Каждый участник показывает до трёх карт. Проигравший может один раз повысить ставку, не зная силы соперника."]];
+const showRules=()=>modal((b,done)=>{b.append(h("h3","","Правила"));const r=h("pre","mu",RULES);r.style.cssText="white-space:pre-wrap;font:inherit";b.append(r);const w=h("div","row");w.append(btn("Закрыть",()=>done(1),"pr"));b.append(w)});
+function setup(){G=null;WAIT=null;document.querySelectorAll(".ov").forEach(e=>e.remove());const a=document.getElementById("app");a.replaceChildren();const w=h("div","sg"),L=h("div","pn");L.append(h("h2","","Коротко о правилах"));
+NOTES.forEach(([t,d])=>{const b=h("div","nt");b.append(h("div","rl",t),h("div","",d));L.append(b)});L.append(btn("Полные правила →",showRules,"lk"));
+const P=h("div","pn");P.append(h("h1","","ПИО — Корпоративная иерархия"),h("p","mu","Собери влияние, поднимись по лестнице и стань Директором с 200+ монетами. Ты играешь против 4 ботов."));
+const n=h("input"),q=h("input");n.value="Игрок";q.placeholder="если есть";[n,q].forEach(x=>x.style.width="200px");const f1=h("div","fl"),f2=h("div","fl");f1.append(h("span","","Твоё имя"),n);f2.append(h("span","","Код участника (Pathway)"),q);
+P.append(f1,f2,btn("Начать игру",()=>start(n.value.trim()||"Игрок",q.value.trim()),"pr"));w.append(L,P);a.append(w)}
+const hs=x=>{let v=5381;for(const c of x)v=(v*33^c.charCodeAt(0))>>>0;return v.toString(36).toUpperCase()};
+function summary(done){const e=T.ev,tt=e.filter(x=>x.k==="turn"),d=e.filter(x=>x.k==="duel"),pc={},me=G.players[0];tt.forEach(x=>x.cards.forEach(c=>pc[c]=(pc[c]||0)+1));
+const s={pid:T.pid,finished:done,won:G.win===me,winner:G.win?G.win.n:null,secs:Math.round((Date.now()-T.t0)/1000),rounds:G.round,finalRole:R[me.role],coins:me.coins,turns:tt.length,skips:tt.filter(x=>!x.cards.length).length,avgTurnSec:tt.length?+(tt.reduce((z,x)=>z+x.secs,0)/tt.length).toFixed(1):0,invalidPlays:e.filter(x=>x.k==="invalid").length,duels:d.length,duelsWon:d.filter(x=>x.won).length,raises:e.filter(x=>x.k==="raise").length,defenseAsked:e.filter(x=>x.k==="defense").length,cards:pc};
+s.code=`PIO-${s.won?"W":done?"L":"Q"}${s.rounds}-${hs(JSON.stringify(s))}`;return{...s,events:e}}
+function finish(done){const s=summary(done);G.over=true;document.querySelectorAll(".ov").forEach(e=>e.remove());try{localStorage.setItem("pio_last",JSON.stringify(s))}catch(e){}
+const a=document.getElementById("app");a.replaceChildren();const p=h("div","pn");p.append(h("h2","",done?(s.won?"Ты победил(а)!":`Победил ${s.winner}`):"Тест завершён"),h("p","mu",`Раундов: ${s.rounds} · Время: ${Math.floor(s.secs/60)} мин ${s.secs%60} с · Твоя роль: ${s.finalRole}, ${s.coins} монет`),h("p","","Скопируйте код и вставьте его в ответ на вопрос в Pathway:"));
+const c=h("div","pc",s.code);c.style.cssText="font:700 20px monospace;margin:10px 0;user-select:all";const ta=h("textarea");ta.readOnly=true;ta.value=JSON.stringify(s,null,1);ta.style.cssText="width:100%;height:170px;background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:8px;font:12px monospace;padding:8px";
+const cp=(x,b)=>navigator.clipboard.writeText(x).then(()=>{b.textContent="Скопировано ✓"},()=>ta.select());const b1=btn("Скопировать код",()=>cp(s.code,b1),"pr"),b2=btn("Скопировать все данные",()=>cp(ta.value,b2)),r=h("div","row");r.style.justifyContent="flex-start";r.append(b1,b2,btn("Играть снова",setup));
+p.append(c,r,h("p","mu","Подробные данные сессии (по желанию):"),ta);a.append(p)}
+function start(name,pid){T.t0=Date.now();T.ev=[];T.pid=pid||"";tm("start",{});const names=POOLS.map(q=>rnd(q.filter(x=>x.toLowerCase()!==name.toLowerCase()))),roles=shuf([0,1,2,3,4]);
+G={players:[{n:name,h:1},...names.map(n=>({n,h:0}))].map((p,i)=>({...p,role:roles[i],coins:50,inf:3,hand:[],pen:0})),fund:500,round:1,turn:0,log:[],win:null,disc:[]};shuffleDeck();G.players.forEach(drawTo);log(`Игра началась. Первым ходит ${G.players[0].n}.`);loop()}
+function render(){if(!G||G.over)return;const a=document.getElementById("app"),me=G.players[0],cur=G.players[G.turn];const old={};a.querySelectorAll(".pc").forEach(e=>old[e.dataset.n]=e.getBoundingClientRect());a.replaceChildren();
+const t=h("div","top");t.append(h("h2","","ПИО"),h("span","mu",`Раунд ${G.round} · Фонд: ${G.fund} · Колода: ${G.draw.length}`),btn("Правила",showRules),btn("Завершить тест",()=>finish(false)));a.append(t,Object.assign(h("div"),{id:"st",textContent:MSG}));
+const pl=h("div","pl");[...G.players].sort((x,y)=>x.role-y.role).forEach(p=>{const c=h("div","pc"+(p===cur?" cur":"")+(p.h?" me":"")+(HL&&HL.includes(p)?" cmp":""));c.dataset.n=p.n;c.append(h("div","rl",R[p.role]),h("b","",p.n),h("div","mu",`${p.coins} монет · ${p.inf} влияния · ${p.hand.length}/${LIM[p.role]} карт`+(p.pen?` · штраф −${p.pen}`:"")));pl.append(c)});a.append(pl);
+const g=h("div","g"),L=h("div","pn");L.append(h("h3","",`Твои карты (${me.hand.length}/${LIM[me.role]}) · ${R[me.role]}`));const hd=h("div","hand");
+me.hand.forEach((n,i)=>{const c=h("div","cd"+(CB[n].pw?" pw":"")+(SEL.has(i)?" sel":""));c.append(h("b","",n),h("small","",CB[n].d));c.onclick=()=>{if(!WAIT)return;SEL.has(i)?SEL.delete(i):SEL.add(i);render()};hd.append(c)});
+const row=h("div","row");const pb=btn("Сыграть выбранное",tryPlay,"pr"),sb=btn("Пропустить ход",()=>WAIT([]));pb.disabled=sb.disabled=!WAIT;row.append(sb,pb);L.append(hd,row);
+const Rg=h("div","pn");Rg.append(h("h3","","Журнал"));const lg=h("div");lg.id="log";G.log.forEach(x=>lg.append(h("div","",x)));Rg.append(lg);g.append(L,Rg);a.append(g);lg.scrollTop=lg.scrollHeight;if(!RM)a.querySelectorAll(".pc").forEach(e=>{const o=old[e.dataset.n];if(!o)return;const n=e.getBoundingClientRect(),dx=o.left-n.left,dy=o.top-n.top;if(Math.abs(dx)+Math.abs(dy)<2)return;e.style.transition="none";e.style.transform=`translate(${dx}px,${dy}px)`;e.offsetWidth;e.style.transition="transform .8s ease";e.style.transform=""})}
+setup();
+</script></body></html>
